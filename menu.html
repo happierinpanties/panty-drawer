@@ -95,6 +95,7 @@
     <div class="section-title">Next Up</div>
     <div class="panel stack" id="nextUp">Loading...</div>
     <p class="form-status" id="nextStatus"></p>
+    <div class="schedule-list" id="queueList"></div>
   </div>
 
   <div class="section">
@@ -142,18 +143,27 @@ async function loadItems() {
 }
 
 async function loadNext() {
-  const { data, error } = await client.from('menu_schedule')
+  const { data: queue, error } = await client.from('menu_schedule')
     .select('id, created_by, notes, revealed_at, menu_item(name)')
     .is('completed_at', null).is('skipped_at', null)
-    .maybeSingle();
+    .order('created_at');
   if (error) {
     $('setBtn').disabled = true;
     $('nextUp').textContent = 'Could not load. Refresh to try again.';
     return;
   }
+  const data = queue[0];
   openRow = data;
-  $('setBtn').disabled = !!data;
-  say('formStatus', data ? 'One is already waiting. Finish or remove it first.' : '');
+  $('setBtn').disabled = false;
+
+  // everything behind the first stays a mystery unless you set it
+  $('queueList').innerHTML = queue.slice(1).map(r => {
+    const mine = r.created_by === session.user.id;
+    return `<div class="schedule-row">
+      <div class="schedule-name">${mine ? esc(r.menu_item?.name) : 'Still under wraps'}</div>
+      ${mine ? `<button class="delete-btn" data-id="${r.id}">Remove</button>` : ''}
+    </div>`;
+  }).join('');
 
   const box = $('nextUp');
   if (!data) { box.textContent = 'Nothing set yet.'; return; }
@@ -235,6 +245,15 @@ $('nextUp').addEventListener('click', async e => {
   refresh();
 });
 
+$('queueList').addEventListener('click', async e => {
+  const btn = e.target.closest('.delete-btn');
+  if (!btn) return;
+  const { data, error } = await client.from('menu_schedule')
+    .delete().eq('id', btn.dataset.id).select('id');
+  if (error || !data.length) say('nextStatus', 'Could not remove that one.', 'error');
+  loadNext();
+});
+
 $('itemSelect').addEventListener('change', e => {
   const isNew = e.target.value === '__new';
   $('newName').hidden = !isNew;
@@ -267,9 +286,10 @@ $('menuForm').addEventListener('submit', async e => {
     .insert({ menu_item_id: itemId, notes: $('notesInput').value.trim() || null });
   if (error) {
     $('setBtn').disabled = false;
-    return say('formStatus', error.code === '23505' ? 'One is already waiting.' : 'Could not save.', 'error');
+    return say('formStatus', 'Could not save.', 'error');
   }
   $('menuForm').reset();
+  say('formStatus', 'Added to the list.');
   refresh();
 });
 
