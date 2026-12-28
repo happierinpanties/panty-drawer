@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dining Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script type="module" src="/js/nav-auth.js"></script>
+  <script type="module" src="/js/auth-gate.js"></script>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="The Drawer" />
+  <meta name="theme-color" content="#c9847a" />
+  <style>
+    :root { --blush:#f5e8e4; --rose:#c9847a; --plum:#6b3a45; --ivory:#fdf8f6; --stone:#8a7570; --ink:#2e1f22; --border:#e8d8d3; --card-bg:#fff; --nav-h:64px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family:'Inter',sans-serif; background:var(--ivory); color:var(--ink); font-weight:300; }
+    nav { position:sticky; top:0; z-index:100; background:rgba(253,248,246,0.96); border-bottom:1px solid var(--border); height:var(--nav-h); display:flex; align-items:center; justify-content:space-between; padding:0 32px; }
+    .nav-wordmark { font-family:'Playfair Display',serif; font-size:20px; letter-spacing:.08em; color:var(--plum); text-decoration:none; }
+    .nav-links { display:flex; align-items:center; list-style:none; }
+    .nav-links > li { position:relative; }
+    .nav-links > li > a, .nav-links > li > button { display:flex; gap:5px; padding:8px 16px; font:500 12px 'Inter',sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--stone); text-decoration:none; background:none; border:none; cursor:pointer; }
+    .dropdown { position:absolute; top:calc(100% + 1px); right:0; min-width:180px; background:var(--ivory); border:1px solid var(--border); border-top:2px solid var(--rose); list-style:none; opacity:0; pointer-events:none; }
+    .nav-links > li:hover .dropdown, .nav-links > li:focus-within .dropdown { opacity:1; pointer-events:all; }
+    .dropdown li a { display:block; padding:12px 20px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--stone); text-decoration:none; }
+    .dropdown li a:hover, .dropdown li a.active { background:var(--blush); color:var(--plum); }
+    .auth-area { display:flex; align-items:center; gap:10px; margin-left:8px; padding-left:16px; border-left:1px solid var(--border); }
+    .auth-email { font-size:11px; color:var(--stone); }
+    .btn-text { font-size:12px; font-weight:500; text-transform:uppercase; color:var(--rose); background:none; border:none; cursor:pointer; }
+    .page-header { text-align:center; padding:56px 24px 40px; border-bottom:1px solid var(--border); }
+    .page-header .eyebrow { font-size:11px; font-weight:500; letter-spacing:.18em; text-transform:uppercase; color:var(--rose); margin-bottom:14px; }
+    .page-header h1 { font:400 clamp(34px,5vw,52px) 'Playfair Display',serif; color:var(--plum); }
+    .content { max-width:900px; margin:0 auto; padding:40px 32px 80px; }
+    .section { margin-top:48px; } .section:first-child { margin-top:0; }
+    .section-title { font:400 20px 'Playfair Display',serif; color:var(--plum); padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:20px; }
+    select, textarea { border:1px solid var(--border); border-radius:2px; padding:10px 14px; font:13px 'Inter',sans-serif; color:var(--ink); background:var(--ivory); }
+    textarea { resize:vertical; min-height:60px; }
+    .btn-primary, .btn-secondary { color:#fff; border:none; border-radius:2px; padding:12px 20px; font:500 12px 'Inter',sans-serif; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; }
+    .btn-primary { background:var(--plum); } .btn-secondary { background:var(--stone); }
+    .btn-primary:disabled { background:var(--border); cursor:default; }
+    .delete-btn { background:none; border:1px solid var(--border); border-radius:2px; padding:6px 10px; font-size:10px; font-weight:500; text-transform:uppercase; color:var(--stone); cursor:pointer; }
+    .form-status { font-size:12px; color:var(--stone); margin-top:8px; } .form-status.error { color:#a33; }
+    .schedule-list { display:flex; flex-direction:column; gap:12px; }
+    .schedule-row { background:var(--card-bg); border:1px solid var(--border); padding:14px 18px; }
+    .schedule-date { font:400 15px 'Playfair Display',serif; color:var(--plum); }
+    .schedule-name { font-size:12px; margin-top:2px; }
+    .schedule-notes { font-size:11px; font-style:italic; color:var(--stone); margin-top:3px; }
+    .schedule-hidden-note { font-size:10px; text-transform:uppercase; color:var(--rose); }
+    .empty { text-align:center; padding:40px 24px; color:var(--stone); font-style:italic; }
+    footer { border-top:1px solid var(--border); padding:24px 32px; text-align:center; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--stone); }
+    @media (max-width:700px) { nav { padding:0 16px; } .content { padding:24px 16px 60px; } .auth-email { display:none; } }
+
+    .panel { background: var(--card-bg); border: 1px solid var(--border); border-top: 3px solid var(--rose); padding: 24px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    input[type="text"] { border: 1px solid var(--border); border-radius: 2px; padding: 10px 14px; font: inherit; font-size: 13px; background: var(--ivory); color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-wordmark" href="https://www.panty-drawer.com">The Drawer</a>
+  <ul class="nav-links">
+    <li><a href="https://www.panty-drawer.com">Drawer</a></li>
+    <li>
+      <button aria-haspopup="true">Pages <span>&#9662;</span></button>
+      <ul class="dropdown">
+        <li><a href="/stats">Panty Stats</a></li>
+        <li><a href="/hamper">Hamper</a></li>
+        <li><a href="/retired">Retired Panties</a></li>
+        <li><a href="/chopping-block">Chopping Block</a></li>
+        <li data-auth="required"><a href="/schedule">Wear Schedule</a></li>
+        <li data-auth="required"><a href="/mood">Mood</a></li>
+        <li data-auth="required"><a href="/menu" class="active">Dining Plan</a></li>
+		<li data-auth="required"><a href="/yoga">Pantyboy Yoga</a></li>
+        <li data-auth="required"><a href="/add">Add Panty</a></li>
+      </ul>
+    </li>
+    <li class="auth-area" id="authArea"><!-- populated by nav-auth.js --></li>
+  </ul>
+</nav>
+
+<header class="page-header">
+  <p class="eyebrow">A Fresh Start</p>
+  <h1>Dining <em>Plan</em></h1>
+</header>
+
+<div class="content">
+  <div class="section">
+    <div class="section-title">Next Up</div>
+    <div class="panel stack" id="nextUp">Loading...</div>
+    <p class="form-status" id="nextStatus"></p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Set the Next One</div>
+    <form class="panel stack" id="menuForm">
+      <select id="itemSelect" required></select>
+      <input type="text" id="newName" placeholder="Name the new option" hidden />
+      <textarea id="notesInput" placeholder="Notes (optional)"></textarea>
+      <div class="actions"><button type="submit" class="btn-primary" id="setBtn" disabled>Set It</button></div>
+      <p class="form-status" id="formStatus"></p>
+    </form>
+  </div>
+
+  <div class="section">
+    <div class="section-title">History</div>
+    <div class="schedule-list" id="historyList"></div>
+  </div>
+</div>
+
+<footer>&copy; The Drawer &nbsp;&middot;&nbsp; Dining Plan</footer>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const client = createClient(
+  'https://rkocfrsaeeyxgfdxeiqz.supabase.co',
+  'sb_publishable_yp7myP1S5wmYLQrgwNWxhg_IfZHdeZj'
+);
+
+let session = null;
+let openRow = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const say = (id, text, type = '') => { $(id).textContent = text; $(id).className = `form-status ${type}`; };
+
+async function loadItems() {
+  const { data, error } = await client.from('menu_item')
+    .select('id, name').eq('active', true).order('name');
+  if (error) return say('formStatus', 'Could not load the options. Refresh to try again.', 'error');
+  $('itemSelect').innerHTML = '<option value="">Choose an option</option>' +
+    data.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('') +
+    '<option value="__new">Add new…</option>';
+  $('newName').hidden = true;
+  $('newName').required = false;
+}
+
+async function loadNext() {
+  const { data, error } = await client.from('menu_schedule')
+    .select('id, created_by, notes, revealed_at, menu_item(name)')
+    .is('completed_at', null).is('skipped_at', null)
+    .maybeSingle();
+  if (error) {
+    $('setBtn').disabled = true;
+    $('nextUp').textContent = 'Could not load. Refresh to try again.';
+    return;
+  }
+  openRow = data;
+  $('setBtn').disabled = !!data;
+  say('formStatus', data ? 'One is already waiting. Finish or remove it first.' : '');
+
+  const box = $('nextUp');
+  if (!data) { box.textContent = 'Nothing set yet.'; return; }
+
+  const isOwn = data.created_by === session.user.id;
+  const showMystery = !data.revealed_at && !isOwn;
+
+  if (showMystery) {
+    box.innerHTML = `<div class="schedule-date">Something is waiting for you</div>
+      <div class="actions"><button class="btn-primary" data-act="reveal">Reveal</button></div>`;
+    return;
+  }
+
+  let html = `<div class="schedule-date">${esc(data.menu_item?.name)}</div>`;
+  if (data.notes) html += `<div class="schedule-notes">${esc(data.notes)}</div>`;
+  if (isOwn) {
+    html += `<div class="schedule-hidden-note">${data.revealed_at ? 'Revealed' : 'Not revealed yet'}</div>
+      <div class="actions"><button class="delete-btn" data-act="remove">Remove</button></div>`;
+  } else {
+    html += `<textarea id="doneNotes" placeholder="How did it go? (optional)"></textarea>
+      <div class="actions">
+        <button class="btn-primary" data-act="done">Done</button>
+        <button class="btn-secondary" data-act="skip">Skip</button>
+      </div>`;
+  }
+  box.innerHTML = html;
+}
+
+async function loadHistory() {
+  const { data, error } = await client.from('menu_schedule')
+    .select('id, notes, completion_notes, completed_at, skipped_at, menu_item(name)')
+    .or('completed_at.not.is.null,skipped_at.not.is.null')
+    .order('created_at', { ascending: false })
+    .limit(30);
+  const list = $('historyList');
+  if (error) { list.innerHTML = '<div class="empty"><p>Could not load the history.</p></div>'; return; }
+  if (!data.length) { list.innerHTML = '<div class="empty"><p>Your finished items will show here.</p></div>'; return; }
+  list.innerHTML = data.map(r => `
+    <div class="schedule-row">
+      <div class="schedule-main">
+        <div class="schedule-date">${esc(r.menu_item?.name)}</div>
+        <div class="schedule-name">${r.completed_at ? 'Done' : 'Skipped'} ${new Date(r.completed_at || r.skipped_at).toLocaleDateString()}</div>
+        ${r.notes ? `<div class="schedule-notes">${esc(r.notes)}</div>` : ''}
+        ${r.completion_notes ? `<div class="schedule-notes">${esc(r.completion_notes)}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+const refresh = () => Promise.all([loadNext(), loadHistory()]);
+
+$('nextUp').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn || !openRow) return;
+  const act = btn.dataset.act;
+  if (act === 'remove' && btn.textContent !== 'Tap again to remove') {
+    btn.textContent = 'Tap again to remove';
+    return;
+  }
+  btn.disabled = true;
+  say('nextStatus', '');
+
+  let query = client.from('menu_schedule');
+  if (act === 'remove') {
+    query = query.delete();
+  } else if (act === 'reveal') {
+    query = query.update({ revealed_at: new Date().toISOString() });
+  } else {
+    // never earlier than the reveal, even if this device's clock is behind
+    const when = new Date(Math.max(Date.now(), Date.parse(openRow.revealed_at))).toISOString();
+    query = query.update({
+      [act === 'done' ? 'completed_at' : 'skipped_at']: when,
+      completion_notes: $('doneNotes').value.trim() || null
+    });
+  }
+
+  // .select() so an RLS-blocked write doesn't pass silently
+  const { data, error } = await query.eq('id', openRow.id).select('id');
+  if (error || !data.length) say('nextStatus', 'That did not save. Please try again.', 'error');
+  refresh();
+});
+
+$('itemSelect').addEventListener('change', e => {
+  const isNew = e.target.value === '__new';
+  $('newName').hidden = !isNew;
+  $('newName').required = isNew;
+});
+
+$('menuForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('setBtn').disabled = true;
+  let itemId = $('itemSelect').value;
+
+  if (itemId === '__new') {
+    const name = $('newName').value.trim();
+    const { data, error } = name
+      ? await client.from('menu_item').insert({ name }).select('id').single()
+      : { error: {} };
+    if (error) {
+      $('setBtn').disabled = false;
+      return say('formStatus', error.code === '23505'
+        ? 'That option already exists (it may be retired).'
+        : 'Could not add that option.', 'error');
+    }
+    itemId = data.id;
+    await loadItems();
+    $('itemSelect').value = itemId;
+    $('newName').value = '';
+  }
+
+  const { error } = await client.from('menu_schedule')
+    .insert({ menu_item_id: itemId, notes: $('notesInput').value.trim() || null });
+  if (error) {
+    $('setBtn').disabled = false;
+    return say('formStatus', error.code === '23505' ? 'One is already waiting.' : 'Could not save.', 'error');
+  }
+  $('menuForm').reset();
+  refresh();
+});
+
+async function init() {
+  ({ data: { session } } = await client.auth.getSession());
+  if (!session) return; // auth-gate.js handles the redirect
+  loadItems();
+  refresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNext(); });
+}
+
+init();
+</script>
+</body>
+</html>
