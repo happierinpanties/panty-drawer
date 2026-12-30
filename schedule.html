@@ -925,6 +925,7 @@
           <select class="picker-filter" id="pickerColor"></select>
           <select class="picker-filter" id="pickerStyle"></select>
           <select class="picker-filter" id="pickerBrand"></select>
+          <select class="picker-filter" id="pickerNote"></select>
         </div>
         <div class="picker-selected-label" id="pickerSelectedLabel">No panty selected</div>
         <div class="picker-grid" id="pickerGrid"></div>
@@ -1149,6 +1150,18 @@ let newestCreatedDate = null;
 let topTenIds = new Set();
 let reservedPantyIds = new Set();
 
+// Notes offered in the picker filter (keep alphabetical).
+// id must match the text stored in panties.notes; name is what the dropdown shows.
+const NOTE_FILTER_OPTIONS = [
+  'Butterfly Print',
+  'Floral',
+  'Heart Print',
+  'Nostalgic Cartoon',
+  'Polka Dot',
+  'Strawberry Print',
+  'Winter/Xmas',
+].map(label => ({ id: `${label} Panties`, name: label }));
+
 async function computeTopTenIds() {
   const [wearCountsRes, pantiesRes, wearHistoryRes] = await Promise.all([
     client.from('panty_wear_counts').select('id, wears'),
@@ -1188,7 +1201,7 @@ async function computeTopTenIds() {
 async function loadPantyPicker() {
   const [pantiesRes, brandsRes, stylesRes, colorsRes, newestRes, topTenSet, scheduledRes, poolRes] = await Promise.all([
     client.from('panties')
-      .select('id, name, image_url, color_id, brand_id, style_id, created_at, brands(id,name), styles(id,name)')
+      .select('id, name, image_url, color_id, brand_id, style_id, notes, created_at, brands(id,name), styles(id,name)')
       .eq('status', 'Clean')
       .order('name'),
     client.from('brands').select('id, name').order('name'),
@@ -1223,9 +1236,10 @@ async function loadPantyPicker() {
   populatePickerFilter('pickerBrand', brandsRes.data || [], 'name', 'All Brands');
   populatePickerFilter('pickerStyle', stylesRes.data || [], 'name', 'All Styles');
   populatePickerFilter('pickerColor', colorsRes.data || [], 'name', 'All Colors');
+  populatePickerFilter('pickerNote', NOTE_FILTER_OPTIONS, 'name', 'All Notes');
 
   // Wire up filters & search
-  ['pickerSearch', 'pickerColor', 'pickerStyle', 'pickerBrand'].forEach(id => {
+  ['pickerSearch', 'pickerColor', 'pickerStyle', 'pickerBrand', 'pickerNote'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderPickerGrid);
     document.getElementById(id).addEventListener('change', renderPickerGrid);
   });
@@ -1246,12 +1260,14 @@ function renderPickerGrid() {
   const color  = document.getElementById('pickerColor').value;
   const style  = document.getElementById('pickerStyle').value;
   const brand  = document.getElementById('pickerBrand').value;
+  const note   = document.getElementById('pickerNote').value.toLowerCase();
 
   const filtered = allPanties.filter(p => {
     if (search && !p.name.toLowerCase().includes(search)) return false;
     if (color  && String(p.color_id) !== color) return false;
     if (style  && String(p.style_id) !== style) return false;
     if (brand  && String(p.brand_id) !== brand) return false;
+    if (note   && !(p.notes || '').split(';').some(n => n.trim().toLowerCase() === note)) return false;
     return true;
   });
 
